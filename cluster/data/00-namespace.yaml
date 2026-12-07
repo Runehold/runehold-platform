@@ -1,0 +1,8 @@
+# The shared PostgreSQL server. Each product gets its own database and login here; only that
+# product's namespace (and the admin VPN) may connect.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: data
+  labels:
+    runehold.ai/owner: runehold

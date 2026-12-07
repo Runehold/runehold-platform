@@ -1,0 +1,55 @@
+# Infisical, self-hosted. Private: no Ingress. Reach it over the admin VPN with an SSH tunnel to
+# http://localhost:8080 (the web app needs a secure context, which localhost is). See README.
+#
+# Secret infisical-secrets is created out of band, never in git:
+#   ENCRYPTION_KEY, AUTH_SECRET  root keys; losing ENCRYPTION_KEY loses every secret. A copy lives in
+#                                Kasper's Proton Pass vault (Runehold admin keys).
+#   DB_CONNECTION_URI            login infisical on runehold-db (cluster/data)
+#   DB_ROOT_CERT                 base64 of runehold-db's CA, so TLS to the database is verified
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: infisical
+  namespace: infisical
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: infisical}
+  template:
+    metadata:
+      labels: {app: infisical}
+    spec:
+      nodeSelector:
+        runehold.ai/pool: shared
+      containers:
+        - name: infisical
+          image: infisical/infisical:v0.167.23
+          ports: [{containerPort: 8080}]
+          envFrom:
+            - secretRef: {name: infisical-secrets}
+          env:
+            - {name: REDIS_URL, value: "redis://infisical-redis.infisical.svc:6379"}
+            - {name: SITE_URL, value: "http://localhost:8080"}
+            - {name: HOST, value: "0.0.0.0"}
+            - {name: TELEMETRY_ENABLED, value: "false"}
+          readinessProbe:
+            httpGet: {path: /api/status, port: 8080}
+            periodSeconds: 10
+            failureThreshold: 3
+          startupProbe:
+            httpGet: {path: /api/status, port: 8080}
+            periodSeconds: 10
+            failureThreshold: 60   # first start runs the database migrations
+          resources:
+            requests: {cpu: 200m, memory: 512Mi}
+            limits: {memory: 1536Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: infisical
+  namespace: infisical
+spec:
+  selector: {app: infisical}
+  ports: [{port: 8080, targetPort: 8080}]

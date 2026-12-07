@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: infisical
+  labels:
+    runehold.ai/owner: runehold
+    runehold.ai/db-client: "true"   # may reach the shared PostgreSQL (cluster/data)

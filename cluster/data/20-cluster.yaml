@@ -1,0 +1,66 @@
+# PostgreSQL 18 with the standard extensions (pgvector included), so every product fits.
+# One instance for now, like the product servers before it; a second instance is the next step
+# once AgentParley and LoreStage have moved in and their own servers are gone.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: runehold-db
+  namespace: data
+spec:
+  instances: 1
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.3-standard-bookworm
+  enableSuperuserAccess: false
+  enablePDB: true
+  primaryUpdateStrategy: unsupervised
+
+  # The default database is unused; products get their own through Database objects below.
+  bootstrap:
+    initdb:
+      database: runehold
+      owner: runehold
+      encoding: UTF8
+      localeCollate: C
+      localeCType: C
+
+  affinity:
+    nodeSelector:
+      runehold.ai/pool: shared
+
+  resources:
+    requests:
+      cpu: 500m
+      memory: 1Gi
+    limits:
+      cpu: "2"
+      memory: 3Gi
+
+  storage:
+    storageClass: hcloud-volumes
+    size: 20Gi
+    resizeInUseVolumes: true
+
+  postgresql:
+    parameters:
+      max_connections: "300"
+      archive_timeout: 5min
+      ssl_min_protocol_version: TLSv1.3
+
+  # One login per product. Its password lives in Secret <product>-db (keys username, password)
+  # in this namespace; the product's own namespace gets a copy with its connection string.
+  managed:
+    roles:
+      - name: infisical
+        ensure: present
+        login: true
+        connectionLimit: 30
+        passwordSecret:
+          name: infisical-db
+
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: runehold-db-backups
+
+  monitoring:
+    enablePodMonitor: false

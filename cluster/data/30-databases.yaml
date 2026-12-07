@@ -1,0 +1,12 @@
+# One database per product, owned by that product's login.
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: infisical
+  namespace: data
+spec:
+  cluster:
+    name: runehold-db
+  name: infisical
+  owner: infisical
+  ensure: present

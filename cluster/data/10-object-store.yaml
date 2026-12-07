@@ -1,0 +1,26 @@
+# Whole-server backups (base backups + WAL) to Runehold's management AWS account, us-east-1.
+# Secret runehold-db-backup-aws (ACCESS_KEY_ID, ACCESS_SECRET_KEY) is created out of band:
+# IAM user runehold-db-backup (Terraform, runehold-infrastructure/aws/db-backups.tf).
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: runehold-db-backups
+  namespace: data
+spec:
+  retentionPolicy: 30d
+  configuration:
+    destinationPath: s3://runehold-db-backups-970652200122/cnpg
+    s3Credentials:
+      accessKeyId:
+        name: runehold-db-backup-aws
+        key: ACCESS_KEY_ID
+      secretAccessKey:
+        name: runehold-db-backup-aws
+        key: ACCESS_SECRET_KEY
+      region:
+        name: runehold-db-backup-aws
+        key: AWS_REGION
+    wal:
+      compression: gzip
+    data:
+      compression: gzip

@@ -1,0 +1,14 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata:
+  name: runehold-db-nightly
+  namespace: data
+spec:
+  # 03:30 UTC, after the product servers' own 03:00 backups.
+  schedule: "0 30 3 * * *"
+  backupOwnerReference: self
+  cluster:
+    name: runehold-db
+  method: plugin
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io

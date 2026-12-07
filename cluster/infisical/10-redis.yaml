@@ -1,0 +1,33 @@
+# Infisical's queue and cache. Nothing here needs to survive a restart.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: infisical-redis
+  namespace: infisical
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: infisical-redis}
+  template:
+    metadata:
+      labels: {app: infisical-redis}
+    spec:
+      nodeSelector:
+        runehold.ai/pool: shared
+      containers:
+        - name: redis
+          image: redis:7.4-alpine
+          args: ["--save", "", "--appendonly", "no", "--maxmemory", "200mb", "--maxmemory-policy", "noeviction"]
+          ports: [{containerPort: 6379}]
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {memory: 256Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: infisical-redis
+  namespace: infisical
+spec:
+  selector: {app: infisical-redis}
+  ports: [{port: 6379, targetPort: 6379}]
