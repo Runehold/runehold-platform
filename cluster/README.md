@@ -49,12 +49,12 @@ same change, then remove the old CloudNativePG cluster after a week. Expect a fe
 - **Private:** no Ingress, so nobody on the internet can reach it, which matters because the first account to
   sign up becomes the instance admin. Open it over the admin VPN with a tunnel:
 
-      ssh -i ~/.ssh/agentparley_hetzner -N -L 8080:10.43.246.214:8080 root@10.20.0.2
+      ssh -i ~/.ssh/runehold_hetzner -N -L 9876:10.43.246.214:8080 root@10.20.0.2
 
   (`10.43.246.214` is the Service address, `kubectl -n infisical get svc infisical`; it changes only if the Service is
   re-created.)
 
-  then browse to http://localhost:8080 (the web app needs a secure context; localhost counts).
+  then browse to http://localhost:9876 (the web app needs a secure context; localhost counts).
 - Root keys `ENCRYPTION_KEY` and `AUTH_SECRET` are in Secret `infisical-secrets`. **Losing `ENCRYPTION_KEY` loses
   every secret stored in Infisical**, and the database backups are useless without it, so a copy lives in
   Kasper's Proton Pass.
