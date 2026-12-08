@@ -29,10 +29,10 @@ spec:
   resources:
     requests:
       cpu: 500m
-      memory: 1Gi
+      memory: 3Gi
     limits:
       cpu: "2"
-      memory: 3Gi
+      memory: 5Gi
 
   storage:
     storageClass: hcloud-volumes
@@ -42,6 +42,8 @@ spec:
   postgresql:
     parameters:
       max_connections: "300"
+      shared_buffers: 768MB
+      effective_cache_size: 2GB
       archive_timeout: 5min
       ssl_min_protocol_version: TLSv1.3
 
