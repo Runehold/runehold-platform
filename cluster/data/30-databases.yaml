@@ -49,3 +49,8 @@ spec:
   name: revoco
   owner: revoco
   ensure: present
+  # Revoco's data came from a server with en_US.UTF-8; keep its text sort order (the server default is C).
+  template: template0
+  encoding: UTF8
+  localeCollate: en_US.utf8
+  localeCType: en_US.utf8
