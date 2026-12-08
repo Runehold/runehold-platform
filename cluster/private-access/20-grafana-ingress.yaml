@@ -1,0 +1,25 @@
+# A VPN-only address for the Grafana that AgentParley's monitoring stack runs (Helm release `monitoring`). A separate
+# Ingress, so a Helm upgrade of that release leaves it alone.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: grafana-runehold
+  namespace: monitoring
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-dns
+    nginx.ingress.kubernetes.io/whitelist-source-range: 10.20.0.2/32   # VPN only, see README.md
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: grafana.runehold.ai
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: {name: monitoring-grafana, port: {number: 80}}
+  tls:
+    - hosts: [grafana.runehold.ai]
+      secretName: grafana-runehold-tls

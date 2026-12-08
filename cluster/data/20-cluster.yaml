@@ -61,6 +61,20 @@ spec:
         connectionLimit: 50
         passwordSecret:
           name: lorestage-db
+      - name: agentparley
+        ensure: present
+        login: true
+        connectionLimit: 150
+        passwordSecret:
+          name: agentparley-db
+      # Read-only login for AgentParley's sandbox and support queries. Not pg_read_all_data (that would read every
+      # product's database on this shared server): SELECT is granted inside the agentparley database only.
+      - name: agentparley_readonly
+        ensure: present
+        login: true
+        connectionLimit: 10
+        passwordSecret:
+          name: agentparley-readonly-db
 
   plugins:
     - name: barman-cloud.cloudnative-pg.io

@@ -30,7 +30,7 @@ spec:
             - secretRef: {name: infisical-secrets}
           env:
             - {name: REDIS_URL, value: "redis://infisical-redis.infisical.svc:6379"}
-            - {name: SITE_URL, value: "http://localhost:9876"}
+            - {name: SITE_URL, value: "https://infisical.runehold.ai"}
             - {name: HOST, value: "0.0.0.0"}
             - {name: TELEMETRY_ENABLED, value: "false"}
           readinessProbe:

@@ -25,3 +25,15 @@ spec:
   extensions:
     - name: vector
       ensure: present
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: agentparley
+  namespace: data
+spec:
+  cluster:
+    name: runehold-db
+  name: agentparley
+  owner: agentparley
+  ensure: present

@@ -1,0 +1,19 @@
+# Let's Encrypt by DNS-01 through Cloudflare, for VPN-only names that the internet cannot reach (see README.md).
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: letsencrypt-dns
+spec:
+  acme:
+    server: https://acme-v02.api.letsencrypt.org/directory
+    email: kasper@sogaard.us
+    privateKeySecretRef:
+      name: letsencrypt-dns-account
+    solvers:
+      - selector:
+          dnsZones: [runehold.ai]
+        dns01:
+          cloudflare:
+            apiTokenSecretRef:
+              name: cloudflare-dns-runehold   # created by Kasper, never in this repo
+              key: api-token

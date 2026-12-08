@@ -1,0 +1,23 @@
+# VPN-only address (see ../private-access/README.md). SITE_URL in 20-infisical.yaml matches it.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: infisical
+  namespace: infisical
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-dns
+    nginx.ingress.kubernetes.io/whitelist-source-range: 10.20.0.2/32   # VPN only
+    nginx.ingress.kubernetes.io/proxy-body-size: 16m
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: infisical.runehold.ai
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: {name: infisical, port: {number: 8080}}
+  tls:
+    - hosts: [infisical.runehold.ai]
+      secretName: infisical-tls

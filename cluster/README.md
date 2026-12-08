@@ -6,7 +6,9 @@ never in this repo; each file says which Secret it expects and where it comes fr
 | Folder | What | Namespace |
 | --- | --- | --- |
 | `data/` | Shared PostgreSQL 18 server `runehold-db` (CloudNativePG), one database and login per product | `data` |
-| `infisical/` | Infisical (secrets for every product), private, uses the `infisical` database on `runehold-db` | `infisical` |
+| `infisical/` | Infisical (secrets for every product), VPN-only at https://infisical.runehold.ai, uses the `infisical` database on `runehold-db` | `infisical` |
+| `headlamp/` | Headlamp, read-only web overview of the cluster, VPN-only at https://headlamp.runehold.ai | `headlamp` |
+| `private-access/` | How VPN-only `*.runehold.ai` pages work (DNS-01 certificates, VPN allowlist), plus Grafana's address | various |
 
 ## Shared PostgreSQL (`data/`)
 
@@ -46,16 +48,17 @@ same change, then remove the old CloudNativePG cluster after a week. Expect a fe
 ## Infisical (`infisical/`)
 
 - Version pinned in `20-infisical.yaml`. Its own Redis (no persistence).
-- **Private:** no Ingress, so nobody on the internet can reach it, which matters because the first account to
-  sign up becomes the instance admin. Open it over the admin VPN with a tunnel:
-
-      ssh -i ~/.ssh/runehold_hetzner -N -L 9876:10.43.246.214:8080 root@10.20.0.2
-
-  (`10.43.246.214` is the Service address, `kubectl -n infisical get svc infisical`; it changes only if the Service is
-  re-created.)
-
-  then browse to http://localhost:9876 (the web app needs a secure context; localhost counts).
+- **Private:** https://infisical.runehold.ai opens only on the admin VPN (`../private-access/README.md`), which matters
+  because the first account to sign up becomes the instance admin. Fallback without DNS: a tunnel,
+  `ssh -i ~/.ssh/runehold_hetzner -N -L 9876:<Service IP>:8080 root@10.20.0.2` (`kubectl -n infisical get svc
+  infisical`), but sign-in then needs SITE_URL set back to `http://localhost:9876`.
 - Root keys `ENCRYPTION_KEY` and `AUTH_SECRET` are in Secret `infisical-secrets`. **Losing `ENCRYPTION_KEY` loses
   every secret stored in Infisical**, and the database backups are useless without it, so a copy lives in
   Kasper's Proton Pass.
 - Email (invites, password reset) is not configured yet; signup is invite-only after the first admin.
+
+## Headlamp (`headlamp/`)
+
+https://headlamp.runehold.ai on the admin VPN. Sign in with the read-only token from Secret `headlamp/viewer-token`
+(a copy is in Kasper's Proton Pass). It shows every node, namespace, pod, log and event, but cannot change anything or
+read Secrets. A token with more rights can be added later as a second ServiceAccount.

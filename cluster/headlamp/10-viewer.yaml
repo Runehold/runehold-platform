@@ -1,0 +1,58 @@
+# The login for Headlamp: read-only across the cluster (the built-in `view` role: pods, logs, deployments, events …,
+# but not Secrets). Its token is the Secret below; Kasper keeps a copy in Proton Pass and pastes it at sign-in.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: viewer
+  namespace: headlamp
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: headlamp-viewer
+subjects:
+  - kind: ServiceAccount
+    name: viewer
+    namespace: headlamp
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: view
+---
+# Lists nodes and namespaces too, which `view` leaves out, so the overview pages are complete.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: headlamp-viewer-cluster
+rules:
+  - apiGroups: [""]
+    resources: [nodes, namespaces, persistentvolumes]
+    verbs: [get, list, watch]
+  - apiGroups: [storage.k8s.io]
+    resources: [storageclasses]
+    verbs: [get, list, watch]
+  - apiGroups: [metrics.k8s.io]
+    resources: [pods, nodes]
+    verbs: [get, list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: headlamp-viewer-cluster
+subjects:
+  - kind: ServiceAccount
+    name: viewer
+    namespace: headlamp
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: headlamp-viewer-cluster
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: viewer-token
+  namespace: headlamp
+  annotations:
+    kubernetes.io/service-account.name: viewer
+type: kubernetes.io/service-account-token
