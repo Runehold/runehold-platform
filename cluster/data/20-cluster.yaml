@@ -55,6 +55,12 @@ spec:
         connectionLimit: 30
         passwordSecret:
           name: infisical-db
+      - name: lorestage
+        ensure: present
+        login: true
+        connectionLimit: 50
+        passwordSecret:
+          name: lorestage-db
 
   plugins:
     - name: barman-cloud.cloudnative-pg.io
