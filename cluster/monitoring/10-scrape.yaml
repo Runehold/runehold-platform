@@ -1,0 +1,31 @@
+# Extra things for the monitoring stack's Prometheus to collect (it picks up every PodMonitor and ServiceMonitor in
+# the cluster). Dashboards: 30-dashboards.yaml.
+---
+# The shared database's own metrics (connections, sizes, WAL archiving). CloudNativePG serves them on port `metrics`
+# (9187); the data namespace's NetworkPolicy already admits the monitoring namespace.
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: runehold-db
+  namespace: data
+spec:
+  selector:
+    matchLabels:
+      cnpg.io/cluster: runehold-db
+      cnpg.io/podRole: instance
+  podMetricsEndpoints:
+    - port: metrics
+---
+# Certificate expiry dates, so the overview warns before an HTTPS certificate runs out.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: cert-manager
+  namespace: cert-manager
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: controller
+      app.kubernetes.io/instance: cert-manager
+  endpoints:
+    - port: http-metrics

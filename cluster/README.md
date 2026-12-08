@@ -20,6 +20,10 @@ never in this repo; each file says which Secret it expects and where it comes fr
   (see below).
 - **Who can connect:** namespaces labelled `runehold.ai/db-client: "true"`, and the admin VPN
   (runehold-infrastructure/vpn). Nothing is exposed outside the cluster.
+- **Database access is not open to every login:** `CONNECT` is revoked from PUBLIC on every database (8 Dec 2026), so
+  a product's login can open only its own database. A new database needs the same by hand:
+  `REVOKE CONNECT ON DATABASE <db> FROM PUBLIC; GRANT CONNECT ON DATABASE <db> TO cnpg_metrics_exporter;` (the second
+  keeps the Grafana database charts working).
 - Address inside the cluster: `runehold-db-rw.data.svc:5432`, TLS required. The CA is in Secret `runehold-db-ca`
   (`ca.crt`) for clients that verify (`sslmode=verify-full`).
 
