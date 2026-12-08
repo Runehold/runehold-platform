@@ -77,6 +77,12 @@ spec:
         connectionLimit: 10
         passwordSecret:
           name: agentparley-readonly-db
+      - name: revoco
+        ensure: present
+        login: true
+        connectionLimit: 50
+        passwordSecret:
+          name: revoco-db
 
   plugins:
     - name: barman-cloud.cloudnative-pg.io
