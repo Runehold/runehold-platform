@@ -1,4 +1,4 @@
-# KRSogaard/runehold-platform
+# Runehold/runehold-platform
 
 Public repo on Kasper's personal GitHub account: GitHub lets workflows in product orgs call a reusable workflow from another account only if its repo is public. It holds no secrets.
 
