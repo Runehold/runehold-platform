@@ -83,6 +83,12 @@ spec:
         connectionLimit: 50
         passwordSecret:
           name: revoco-db
+      - name: revoco_trial   # Revoco's trial run; remove after the cutover
+        ensure: present
+        login: true
+        connectionLimit: 30
+        passwordSecret:
+          name: revoco-trial-db
 
   plugins:
     - name: barman-cloud.cloudnative-pg.io

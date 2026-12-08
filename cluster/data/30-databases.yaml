@@ -54,3 +54,20 @@ spec:
   encoding: UTF8
   localeCollate: en_US.utf8
   localeCType: en_US.utf8
+---
+# Revoco's trial run before its cutover (namespace revoco-trial). Delete after the cutover, with its Secret.
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: revoco-trial
+  namespace: data
+spec:
+  cluster:
+    name: runehold-db
+  name: revoco_trial
+  owner: revoco_trial
+  ensure: present
+  template: template0
+  encoding: UTF8
+  localeCollate: en_US.utf8
+  localeCType: en_US.utf8
