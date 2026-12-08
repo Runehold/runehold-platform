@@ -11,7 +11,7 @@ spec:
       name: letsencrypt-dns-account
     solvers:
       - selector:
-          dnsZones: [runehold.ai]
+          dnsZones: [runehold.ai, revoco.ai]
         dns01:
           cloudflare:
             apiTokenSecretRef:
