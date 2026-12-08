@@ -1,0 +1,111 @@
+# The shared image builder for every product's CI (moved here from AgentParley's infrastructure/k8s/ci on 8 Dec 2026).
+# It runs on the home worker runehold-home-1 (the NAS VM, 32 cores), so builds no longer take CPU and memory from
+# production on the Hetzner workers. Builds are not user-facing: if the home machine is down, deploys wait (or switch
+# back with the fallback at the end of README.md).
+#
+# The image builder. Pipeline steps run as pods with no Docker socket, so they cannot run `docker build` —
+# they send the build to this daemon over TCP with `buildctl` instead.
+#
+# Rootless, deliberately. The alternative is mounting the node's containerd socket into build pods, which hands
+# any pipeline step — including one from a branch — root on the node running production.
+#
+# It is also where the layer cache lives. A shared long-lived builder means the second .NET build reuses the
+# restore layer from the first; an ephemeral builder per step would re-download every NuGet package every time.
+apiVersion: v1
+kind: Service
+metadata:
+  name: buildkitd
+  namespace: ci
+spec:
+  selector:
+    app: buildkitd
+  ports:
+    - port: 1234
+      targetPort: 1234
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: buildkitd
+  namespace: ci
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate          # one RWO cache volume; two pods would deadlock on the attach
+  selector:
+    matchLabels:
+      app: buildkitd
+  template:
+    metadata:
+      labels:
+        app: buildkitd
+    spec:
+      # Home pool: tolerate its taint, and the network-unavailable taint the Hetzner cloud controller keeps on a
+      # node it cannot route to (traffic goes over flannel on the WireGuard link, see runehold-infrastructure/vpn).
+      nodeSelector:
+        runehold.ai/pool: home
+      tolerations:
+        - {key: runehold.ai/pool, operator: Equal, value: home, effect: NoSchedule}
+        - {key: node.kubernetes.io/network-unavailable, operator: Exists, effect: NoSchedule}
+      securityContext:
+        # The cache PVC mounts root-owned; buildkitd runs as 1000 and fails with
+        # "open .../buildkitd.lock: permission denied". fsGroup makes the volume group-writable by that uid.
+        fsGroup: 1000
+      containers:
+        - name: buildkitd
+          image: moby/buildkit:v0.19.0-rootless
+          args:
+            - --addr
+            - unix:///run/user/1000/buildkit/buildkitd.sock
+            - --addr
+            - tcp://0.0.0.0:1234
+            # Rootless buildkit runs its own user namespace; without this it tries to create a nested one and
+            # fails on most kernels with a bare "operation not permitted".
+            - --oci-worker-no-process-sandbox
+            # Reserved,Free,Maximum in MB, on the home machine's local disk (200 GiB VM disk, shared with the
+            # node): GC never trims the cache below 10 GB, keeps 30 GB of the disk free, and caps the cache at 60 GB.
+            - --oci-worker-gc
+            - --oci-worker-gc-keepstorage=10000,30000,60000
+          securityContext:
+            seccompProfile:
+              type: Unconfined
+            appArmorProfile:
+              type: Unconfined
+            runAsUser: 1000
+            runAsGroup: 1000
+          ports:
+            - containerPort: 1234
+          readinessProbe:
+            exec:
+              command: ["buildctl", "debug", "workers"]
+            initialDelaySeconds: 5
+            periodSeconds: 30
+            # The default 1s is shorter than this command takes while a build is running, so the pod reported
+            # NotReady for its entire life and a genuine fault would have looked identical to a busy daemon.
+            timeoutSeconds: 10
+          # Every service's image is built INSIDE this one pod (the steps only run buildctl against it), so this
+          # limit is the ceiling for all concurrent compiles at once, not for one. The home VM has 32 cores and
+          # 32 GiB; half the cores and 20 GiB leave room for the other home jobs.
+          resources:
+            requests: { cpu: "1", memory: 2Gi }
+            limits: { cpu: "16", memory: 20Gi }
+          volumeMounts:
+            - name: cache
+              mountPath: /home/user/.local/share/buildkit
+      volumes:
+        - name: cache
+          persistentVolumeClaim:
+            claimName: buildkitd-cache-home
+---
+# On the home machine's own disk (local-path). A Hetzner volume cannot attach to a machine outside Hetzner.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: buildkitd-cache-home
+  namespace: ci
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 60Gi
