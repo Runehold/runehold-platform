@@ -99,6 +99,7 @@ details .body{padding:0 16px 12px}
 .prod{margin:18px 0 6px;font:600 15px var(--serif);letter-spacing:.1em;text-transform:uppercase;color:var(--ember)}
 .prod span{font:500 12px var(--sans);letter-spacing:0;text-transform:none;color:var(--faint);margin-left:8px}
 .login{font:13px var(--mono);color:var(--rune)}
+tr.done td{opacity:.4;text-decoration:line-through}
 footer{color:var(--faint);font-size:12px;text-align:center;padding:30px;border-top:1px solid var(--edge)}
 footer .runes{font-size:12px;opacity:.5}
 @media (max-width:800px){.hero{height:220px}h1{font-size:30px}.search input{width:150px}.tab span{display:none}.realms{grid-template-columns:1fr}}
@@ -113,6 +114,7 @@ footer .runes{font-size:12px;opacity:.5}
 </div></header>
 <nav><div class="nav-inner">
   <button class="tab on" data-p="accounts"><img src="/img/holds.webp" alt=""><span>Accounts</span></button>
+  <button class="tab" data-p="cleanup"><span>ᛏ Cleanup</span></button>
   <button class="tab" data-p="realm"><img src="/img/realm.webp" alt=""><span>The Realm</span></button>
   <button class="tab" data-p="keys"><img src="/img/keys.webp" alt=""><span>Keys</span></button>
   <button class="tab" data-p="holds"><span>ᚺ Services</span></button>
@@ -126,6 +128,20 @@ footer .runes{font-size:12px;opacity:.5}
     <div class="stats" id="acctStats"></div>
     <div class="filters" id="acctFilters"></div>
     <div id="accounts"></div>
+  </section>
+
+  <section class="panel" id="p-cleanup">
+    <h2>Missing logins <span class="count" id="nMiss"></span></h2>
+    <p class="lede">Services a product uses where no login is saved in Pass. Find the login, save it in the product's vault, then tell Claude so the Accounts list is updated. Ticks stay in this browser.</p>
+    <div class="tbl"><table id="miss"></table></div>
+    <h2>To check <span class="count" id="nChk"></span></h2>
+    <p class="lede">Accounts that may be unused, duplicated or in the wrong place.</p>
+    <div class="tbl"><table id="chk"></table></div>
+    <h2>To close <span class="count" id="nCls"></span></h2>
+    <div class="tbl"><table id="cls"></table></div>
+    <h2>Pass items to tidy <span class="count" id="nPc"></span></h2>
+    <p class="lede">Company items in Proton Pass that are obsolete, misnamed or in the wrong vault. "Runehold" is a proposed new Kasper-only vault for company admin logins.</p>
+    <div class="tbl"><table id="pc"></table></div>
   </section>
 
   <section class="panel" id="p-realm">
@@ -267,6 +283,18 @@ function renderCluster(c){
 const STATUS={ok:"ok",action:"bad",review:"warn",expiring:"warn"};
 const ASTATUS={"in use":"ok","check":"warn","missing login":"bad","close":"bad"};
 let acctFilter="all";
+let ticks={};try{ticks=JSON.parse(localStorage.getItem("ledgerTicks")||"{}")}catch(e){}
+const tick=(k)=>`<input type="checkbox" class="tk" data-k="${esc(k)}" ${ticks[k]?"checked":""} aria-label="Done" style="width:18px;height:18px;accent-color:var(--rune)">`;
+function renderCleanup(m){
+  const acc=m.accounts||[];
+  const tbl=(id,list,cid)=>{cnt(cid,list.length);set(id,table(["","Product","Service","Login","Note"],list.map(a=>`<tr class="searchable ${ticks["a|"+a.product+"|"+a.service]?"done":""}">${[tick("a|"+a.product+"|"+a.service),esc(a.product),`<b>${esc(a.service)}</b><div class="faint">${esc(a.purpose)}</div>`,`<span class="login">${esc(a.login)}</span>`,`<span class="note">${esc(a.note||"")}</span><div class="faint mono">${esc(a.kept)}</div>`].map(x=>`<td>${x}</td>`).join("")}</tr>`)))};
+  tbl("#miss",acc.filter(a=>a.status==="missing login"),"#nMiss");
+  tbl("#chk",acc.filter(a=>a.status==="check"),"#nChk");
+  tbl("#cls",acc.filter(a=>a.status==="close"),"#nCls");
+  const pc=m.passCleanup||[];cnt("#nPc",pc.length);
+  set("#pc",table(["","Item","Vault","Login","Do","Why"],pc.map(i=>`<tr class="searchable ${ticks["p|"+i.vault+"|"+i.item]?"done":""}">${[tick("p|"+i.vault+"|"+i.item),`<b>${esc(i.item)}</b>`,esc(i.vault),`<span class="login">${esc(i.login)}</span>`,chip(i.do,i.do.startsWith("Delete")||i.do.startsWith("Close")?"bad":i.do.startsWith("Move")?"warn":"rune"),`<span class="dim">${esc(i.why)}</span>`].map(x=>`<td>${x}</td>`).join("")}</tr>`)));
+  document.querySelectorAll(".tk").forEach(c=>c.onchange=()=>{if(c.checked)ticks[c.dataset.k]=1;else delete ticks[c.dataset.k];c.closest("tr").classList.toggle("done",c.checked);try{localStorage.setItem("ledgerTicks",JSON.stringify(ticks))}catch(e){}});
+}
 function renderAccounts(m){
   const acc=m.accounts||[];cnt("#nAcct",acc.length);
   const by={};acc.forEach(a=>by[a.status]=(by[a.status]||0)+1);
@@ -281,7 +309,7 @@ function renderAccounts(m){
 }
 function renderInventory(inv){
   I=inv;const m=inv.manual||{},g=inv.generated||{};
-  renderAccounts(m);
+  renderAccounts(m);renderCleanup(m);
   $("#manAt").textContent=m.updated||"-";$("#genAt").textContent=g.generatedAt||"never";
   const toks=m.tokens||[];cnt("#nTok",toks.length);
   const order={action:0,expiring:1,review:2,ok:3};
