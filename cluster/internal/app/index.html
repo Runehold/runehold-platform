@@ -93,6 +93,12 @@ details .body{padding:0 16px 12px}
 .err{color:var(--blood)}
 .hidden{display:none!important}
 .watch li{margin:6px 0}
+.filters{display:flex;gap:6px;margin:4px 0 14px;flex-wrap:wrap}
+.filters button{cursor:pointer;font:500 12px var(--sans);background:var(--stone);border:1px solid var(--edge);color:var(--dim);border-radius:20px;padding:4px 12px}
+.filters button.on{color:var(--text);border-color:var(--rune-dim);box-shadow:0 0 0 2px rgba(95,227,207,.1)}
+.prod{margin:18px 0 6px;font:600 15px var(--serif);letter-spacing:.1em;text-transform:uppercase;color:var(--ember)}
+.prod span{font:500 12px var(--sans);letter-spacing:0;text-transform:none;color:var(--faint);margin-left:8px}
+.login{font:13px var(--mono);color:var(--rune)}
 footer{color:var(--faint);font-size:12px;text-align:center;padding:30px;border-top:1px solid var(--edge)}
 footer .runes{font-size:12px;opacity:.5}
 @media (max-width:800px){.hero{height:220px}h1{font-size:30px}.search input{width:150px}.tab span{display:none}.realms{grid-template-columns:1fr}}
@@ -106,14 +112,23 @@ footer .runes{font-size:12px;opacity:.5}
   <div class="stamp">Cluster read <b id="clusterAt">…</b> · accounts and keys scanned <b id="genAt">…</b> · hand-kept list updated <b id="manAt">…</b></div>
 </div></header>
 <nav><div class="nav-inner">
-  <button class="tab on" data-p="realm"><img src="/img/realm.webp" alt=""><span>The Realm</span></button>
+  <button class="tab on" data-p="accounts"><img src="/img/holds.webp" alt=""><span>Accounts</span></button>
+  <button class="tab" data-p="realm"><img src="/img/realm.webp" alt=""><span>The Realm</span></button>
   <button class="tab" data-p="keys"><img src="/img/keys.webp" alt=""><span>Keys</span></button>
-  <button class="tab" data-p="holds"><img src="/img/holds.webp" alt=""><span>Holds</span></button>
+  <button class="tab" data-p="holds"><span>ᚺ Services</span></button>
   <button class="tab" data-p="watch"><span>ᛉ Watch</span></button>
   <div class="search"><input id="q" placeholder="Search everything…" autocomplete="off"></div>
 </div></nav>
 <main>
-  <section class="panel on" id="p-realm">
+  <section class="panel on" id="p-accounts">
+    <h2>Accounts <span class="count" id="nAcct"></span></h2>
+    <p class="lede">Every outside service each product uses and the login it uses. <span class="chip ok">in use</span> confirmed, <span class="chip warn">check</span> needs a look, <span class="chip bad">missing login</span> the product uses it but no login is saved, <span class="chip bad">close</span> should be shut down.</p>
+    <div class="stats" id="acctStats"></div>
+    <div class="filters" id="acctFilters"></div>
+    <div id="accounts"></div>
+  </section>
+
+  <section class="panel" id="p-realm">
     <h2>Halls <span class="count" id="nNodes"></span></h2>
     <p class="lede">The servers in the cluster. The teal bar is what's in use right now; the gold mark is what apps have reserved, which decides whether new pods fit.</p>
     <div class="grid nodes" id="nodes"></div>
@@ -237,7 +252,7 @@ function renderCluster(c){
       return `<div class="wl searchable"><div><span class="faint">${esc(w.kind)}</span> ${esc(w.namespace)}/<b>${esc(w.name)}</b>${w.kind==="CronJob"?` <span class="faint">· last ${esc(ago(w.lastRun))}</span>`:""}<div class="img" title="${esc((w.images||[]).join("\n"))}">${esc(img)}</div></div><div>${st}</div></div>`}).join("")||'<div class="empty">none</div>'}</div></details></div>`}).join(""));
 
   cnt("#nIng",c.ingresses.length);
-  set("#ingresses",table(["Address","Access","Namespace","Certificate issuer"],c.ingresses.sort((a,b)=>a.host.localeCompare(b.host)).map(i=>`<tr class="searchable">${[`<a href="https://${esc(i.host)}" target="_blank" rel="noopener">${esc(i.host)}</a>`,i.private?chip("VPN only","rune"):chip("public"),esc(i.namespace)+"/"+esc(i.name),esc(i.issuer)].map(x=>`<td>${x}</td>`).join("")}</tr>`)));
+  set("#ingresses",table(["Address","Access","Namespace","Certificate issuer"],c.ingresses.sort((a,b)=>a.host.localeCompare(b.host)).map(i=>`<tr class="searchable">${[`<a href="https://${esc(i.host)}" target="_blank" rel="noopener">${esc(i.host)}</a>`,i.allow.includes("10.20.0.2")?chip("VPN only","rune"):i.allow.includes("173.245.48.0/20")?chip("public via Cloudflare"):i.allow?chip("allowlist","warn"):chip("public"),esc(i.namespace)+"/"+esc(i.name),esc(i.issuer)].map(x=>`<td>${x}</td>`).join("")}</tr>`)));
 
   cnt("#nCert",c.certificates.length);
   set("#certs",table(["Hosts","Status","Expires","Renews","Issuer"],c.certificates.sort((a,b)=>(a.notAfter||"").localeCompare(b.notAfter||"")).map(x=>{
@@ -250,8 +265,23 @@ function renderCluster(c){
 }
 
 const STATUS={ok:"ok",action:"bad",review:"warn",expiring:"warn"};
+const ASTATUS={"in use":"ok","check":"warn","missing login":"bad","close":"bad"};
+let acctFilter="all";
+function renderAccounts(m){
+  const acc=m.accounts||[];cnt("#nAcct",acc.length);
+  const by={};acc.forEach(a=>by[a.status]=(by[a.status]||0)+1);
+  set("#acctStats",["in use","check","missing login","close"].map(k=>`<div class="stat"><b>${by[k]||0}</b>${k}</div>`).join(""));
+  set("#acctFilters",["all","in use","check","missing login","close"].map(k=>`<button data-f="${k}" class="${k===acctFilter?"on":""}">${k}</button>`).join(""));
+  document.querySelectorAll("#acctFilters button").forEach(b=>b.onclick=()=>{acctFilter=b.dataset.f;renderAccounts(m)});
+  const groups={};acc.filter(a=>acctFilter==="all"||a.status===acctFilter).forEach(a=>(groups[a.product]=groups[a.product]||[]).push(a));
+  set("#accounts",Object.keys(groups).map(p=>`<div class="searchable"><div class="prod">${esc(p)}<span>${groups[p].length}</span></div><div class="tbl"><table>${table(["Service","Login","What for","Kept in","Status"],groups[p].map(a=>`<tr class="searchable">${[
+    `<b>${esc(a.service)}</b>`,`<span class="login">${esc(a.login)}</span>`,esc(a.purpose),`<span class="mono dim">${esc(a.kept)}</span>`,
+    chip(a.status,ASTATUS[a.status]||"")+(a.note?`<div class="note">${esc(a.note)}</div>`:"")].map(x=>`<td>${x}</td>`).join("")}</tr>`))}</table></div></div>`).join("")||'<div class="empty">None</div>');
+  filter();
+}
 function renderInventory(inv){
   I=inv;const m=inv.manual||{},g=inv.generated||{};
+  renderAccounts(m);
   $("#manAt").textContent=m.updated||"-";$("#genAt").textContent=g.generatedAt||"never";
   const toks=m.tokens||[];cnt("#nTok",toks.length);
   const order={action:0,expiring:1,review:2,ok:3};
