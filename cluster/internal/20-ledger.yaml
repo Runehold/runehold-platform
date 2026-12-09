@@ -1,0 +1,107 @@
+# The ledger server: Python standard library only, code mounted from the ledger-app ConfigMap.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ledger
+  namespace: internal
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: ledger}
+  template:
+    metadata:
+      labels: {app: ledger}
+    spec:
+      serviceAccountName: ledger
+      nodeSelector:
+        runehold.ai/pool: shared
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: ledger
+          image: python:3.13-alpine
+          command: ["python3", "/app/server.py"]
+          env:
+            - {name: PORT, value: "8080"}
+            - {name: IMG_DIR, value: /img}
+            - {name: DATA_DIR, value: /data}
+            - {name: PYTHONDONTWRITEBYTECODE, value: "1"}
+            - {name: PYTHONUNBUFFERED, value: "1"}
+          ports:
+            - {name: http, containerPort: 8080}
+          volumeMounts:
+            - {name: app, mountPath: /app, readOnly: true}
+            - {name: img, mountPath: /img, readOnly: true}
+            - {name: data, mountPath: /data, readOnly: true}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          readinessProbe:
+            httpGet: {path: /healthz, port: http}
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            initialDelaySeconds: 10
+          resources:
+            requests: {cpu: 10m, memory: 48Mi}
+            limits: {memory: 128Mi}
+      volumes:
+        - name: app
+          configMap: {name: ledger-app}
+        - name: img
+          configMap: {name: ledger-img}
+        - name: data   # made by deploy.sh from runehold-infrastructure/inventory; updates without a restart
+          configMap: {name: ledger-data, optional: true}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ledger
+  namespace: internal
+spec:
+  selector: {app: ledger}
+  ports:
+    - {name: http, port: 80, targetPort: http}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ledger
+  namespace: internal
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-dns
+    nginx.ingress.kubernetes.io/whitelist-source-range: 10.20.0.2/32   # VPN only, see ../private-access/README.md
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: internal.runehold.ai
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: {name: ledger, port: {number: 80}}
+  tls:
+    - hosts: [internal.runehold.ai]
+      secretName: ledger-tls
+---
+# Only the ingress controller may reach the ledger.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ledger-ingress
+  namespace: internal
+spec:
+  podSelector:
+    matchLabels: {app: ledger}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+      ports:
+        - {protocol: TCP, port: 8080}

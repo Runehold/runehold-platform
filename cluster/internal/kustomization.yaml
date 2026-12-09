@@ -1,0 +1,14 @@
+# Runehold Ledger, VPN-only at https://internal.runehold.ai. Apply with: kubectl apply -k platform/cluster/internal
+# Use deploy.sh, which also loads the inventory data (ConfigMap ledger-data) from the private runehold-infrastructure repo.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: internal
+resources:
+  - 00-namespace.yaml
+  - 10-rbac.yaml
+  - 20-ledger.yaml
+configMapGenerator:
+  - name: ledger-app
+    files: [app/server.py, app/index.html]
+  - name: ledger-img
+    files: [app/img/hero.webp, app/img/realm.webp, app/img/keys.webp, app/img/holds.webp]

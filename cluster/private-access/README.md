@@ -19,5 +19,6 @@ Admin pages get a normal `https://<name>.runehold.ai` address that only opens on
 | Headlamp (cluster overview, read-only) | https://headlamp.runehold.ai | `../headlamp/` |
 | Grafana (charts; AgentParley's monitoring stack) | https://grafana.runehold.ai | `20-grafana-ingress.yaml` |
 | Infisical | https://infisical.runehold.ai | `../infisical/30-ingress.yaml` |
+| Runehold Ledger (cluster, accounts, keys) | https://internal.runehold.ai | `../internal/` |
 
 Adding a page: a DNS record to `10.20.0.4` in Terraform, then an Ingress copying the annotations above.

@@ -8,6 +8,7 @@ never in this repo; each file says which Secret it expects and where it comes fr
 | `data/` | Shared PostgreSQL 18 server `runehold-db` (CloudNativePG), one database and login per product | `data` |
 | `infisical/` | Infisical (secrets for every product), VPN-only at https://infisical.runehold.ai, uses the `infisical` database on `runehold-db` | `infisical` |
 | `headlamp/` | Headlamp, read-only web overview of the cluster, VPN-only at https://headlamp.runehold.ai | `headlamp` |
+| `internal/` | Runehold Ledger: live cluster view plus the inventory of accounts and keys (data from the private infrastructure repo), VPN-only at https://internal.runehold.ai; deploy with `internal/deploy.sh` | `internal` |
 | `private-access/` | How VPN-only `*.runehold.ai` pages work (DNS-01 certificates, VPN allowlist), plus Grafana's address | various |
 
 ## Shared PostgreSQL (`data/`)

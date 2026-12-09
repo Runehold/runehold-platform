@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Runehold Ledger</title>
+<style>
+:root{
+  --night:#0b0f11; --stone:#141a1d; --stone2:#1b2327; --edge:#2a363b; --edge2:#3a4a50;
+  --text:#e7ddc9; --dim:#9aa6a3; --faint:#66726f;
+  --rune:#5fe3cf; --rune-dim:#2f8c80; --ember:#e0a84c; --blood:#d4604f; --moss:#8fbf6a;
+  --serif:"Cinzel","Trajan Pro","Cormorant Garamond","Iowan Old Style","Palatino Linotype",Georgia,serif;
+  --sans:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:"JetBrains Mono","Fira Code",ui-monospace,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--night);color:var(--text);font:14px/1.5 var(--sans)}
+body{background:
+  radial-gradient(1200px 500px at 70% -10%,rgba(95,227,207,.08),transparent 60%),
+  radial-gradient(900px 600px at 0% 100%,rgba(224,168,76,.05),transparent 60%),var(--night)}
+a{color:var(--rune)}
+.hero{position:relative;height:300px;background:url(/img/hero.webp) center 40%/cover no-repeat;border-bottom:1px solid var(--edge)}
+.hero:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(11,15,17,.92) 0%,rgba(11,15,17,.55) 45%,rgba(11,15,17,.1) 100%),linear-gradient(0deg,var(--night) 0%,transparent 40%)}
+.hero-inner{position:relative;z-index:1;max-width:1400px;margin:0 auto;padding:56px 32px 0}
+.runes{font-size:15px;letter-spacing:.5em;color:var(--rune);text-shadow:0 0 12px rgba(95,227,207,.7);opacity:.9}
+h1{font:600 46px/1.1 var(--serif);letter-spacing:.08em;margin:10px 0 8px;text-transform:uppercase;
+  background:linear-gradient(180deg,#f3ead8,#bfae8c);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--dim);max-width:560px}
+.stamp{color:var(--faint);font-size:12px;margin-top:14px}
+.stamp b{color:var(--dim);font-weight:500}
+nav{position:sticky;top:0;z-index:5;background:rgba(11,15,17,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--edge)}
+.nav-inner{max-width:1400px;margin:0 auto;padding:0 32px;display:flex;gap:6px;align-items:center}
+.tab{font:600 13px var(--serif);letter-spacing:.14em;text-transform:uppercase;color:var(--dim);padding:16px 18px;cursor:pointer;border:0;background:none;border-bottom:2px solid transparent;display:flex;gap:10px;align-items:center}
+.tab img{width:26px;height:26px;border-radius:50%;opacity:.75}
+.tab:hover{color:var(--text)}
+.tab.on{color:var(--text);border-bottom-color:var(--rune)}
+.tab.on img{opacity:1;filter:drop-shadow(0 0 6px rgba(95,227,207,.6))}
+.search{margin-left:auto;display:flex;align-items:center;gap:8px}
+.search input{width:280px;background:var(--stone);border:1px solid var(--edge);color:var(--text);border-radius:6px;padding:8px 12px;font:13px var(--sans)}
+.search input:focus{outline:none;border-color:var(--rune-dim);box-shadow:0 0 0 3px rgba(95,227,207,.12)}
+main{max-width:1400px;margin:0 auto;padding:28px 32px 80px}
+.panel{display:none}.panel.on{display:block}
+h2{font:600 20px var(--serif);letter-spacing:.1em;text-transform:uppercase;margin:34px 0 4px;display:flex;align-items:center;gap:12px}
+h2:before{content:"ᛟ";color:var(--rune);text-shadow:0 0 10px rgba(95,227,207,.6);font-size:16px}
+h2 .count{font:500 12px var(--sans);letter-spacing:0;text-transform:none;color:var(--faint);background:var(--stone);border:1px solid var(--edge);border-radius:20px;padding:1px 9px}
+.lede{color:var(--dim);margin:0 0 14px;max-width:900px}
+.knot{height:10px;margin:28px 0 0;background:
+  radial-gradient(circle at 5px 5px,transparent 2.5px,var(--edge2) 3px,var(--edge2) 4px,transparent 4.5px) 0 0/20px 10px repeat-x;opacity:.6}
+.grid{display:grid;gap:14px}
+.nodes{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.card{background:linear-gradient(180deg,var(--stone2),var(--stone));border:1px solid var(--edge);border-radius:10px;padding:16px 18px;position:relative;overflow:hidden}
+.card:before{content:"";position:absolute;inset:0 0 auto 0;height:2px;background:linear-gradient(90deg,transparent,var(--rune-dim),transparent);opacity:.6}
+.card h3{font:600 15px var(--serif);letter-spacing:.06em;margin:0 0 2px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.meta{color:var(--faint);font-size:12px}
+.bar{margin-top:10px}
+.bar .lbl{display:flex;justify-content:space-between;font-size:12px;color:var(--dim)}
+.bar .track{height:8px;border-radius:5px;background:#0d1214;border:1px solid var(--edge);position:relative;overflow:hidden;margin-top:4px}
+.bar .use{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,var(--rune-dim),var(--rune));box-shadow:0 0 10px rgba(95,227,207,.5)}
+.bar .req{position:absolute;top:-1px;bottom:-1px;width:2px;background:var(--ember);box-shadow:0 0 6px var(--ember)}
+.bar.hot .use{background:linear-gradient(90deg,#8c5a20,var(--ember))}
+.bar.crit .use{background:linear-gradient(90deg,#7a2c22,var(--blood))}
+.legend{font-size:12px;color:var(--faint);margin:8px 0 0}
+.legend i{display:inline-block;width:10px;height:6px;border-radius:2px;margin:0 4px 1px 10px;vertical-align:middle}
+.chip{display:inline-block;font:500 11px var(--sans);padding:1px 8px;border-radius:20px;border:1px solid var(--edge2);color:var(--dim);white-space:nowrap}
+.chip.ok{color:var(--moss);border-color:rgba(143,191,106,.4);background:rgba(143,191,106,.07)}
+.chip.warn{color:var(--ember);border-color:rgba(224,168,76,.45);background:rgba(224,168,76,.08)}
+.chip.bad{color:var(--blood);border-color:rgba(212,96,79,.5);background:rgba(212,96,79,.09)}
+.chip.rune{color:var(--rune);border-color:rgba(95,227,207,.4);background:rgba(95,227,207,.07)}
+.realms{grid-template-columns:repeat(auto-fill,minmax(420px,1fr))}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{font:600 11px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--faint);text-align:left;padding:8px 10px;border-bottom:1px solid var(--edge)}
+td{padding:7px 10px;border-bottom:1px solid rgba(42,54,59,.55);vertical-align:top}
+tr:hover td{background:rgba(95,227,207,.03)}
+.tbl{background:var(--stone);border:1px solid var(--edge);border-radius:10px;overflow:auto}
+.mono{font-family:var(--mono);font-size:12px}
+.dim{color:var(--dim)}.faint{color:var(--faint)}
+.wl{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid rgba(42,54,59,.6);font-size:13px}
+.wl:first-of-type{border-top:0}
+.wl .img{color:var(--faint);font:11px var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:300px}
+.stats{display:flex;gap:18px;margin:6px 0 10px;flex-wrap:wrap}
+.stat{font-size:12px;color:var(--faint)}.stat b{display:block;font:600 18px var(--serif);color:var(--text)}
+details{background:var(--stone);border:1px solid var(--edge);border-radius:10px;margin:8px 0}
+summary{cursor:pointer;padding:11px 16px;font:600 13px var(--serif);letter-spacing:.06em;display:flex;gap:10px;align-items:center;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary:before{content:"ᚦ";color:var(--rune-dim);transition:transform .2s}
+details[open] summary:before{transform:rotate(90deg);color:var(--rune)}
+details .body{padding:0 16px 12px}
+.keys{display:flex;flex-wrap:wrap;gap:4px}
+.k{font:11px var(--mono);color:var(--dim);background:#0e1416;border:1px solid var(--edge);border-radius:4px;padding:0 6px}
+.note{font-size:12px;color:var(--ember)}
+.empty{color:var(--faint);font-style:italic;padding:10px}
+.err{color:var(--blood)}
+.hidden{display:none!important}
+.watch li{margin:6px 0}
+footer{color:var(--faint);font-size:12px;text-align:center;padding:30px;border-top:1px solid var(--edge)}
+footer .runes{font-size:12px;opacity:.5}
+@media (max-width:800px){.hero{height:220px}h1{font-size:30px}.search input{width:150px}.tab span{display:none}.realms{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="hero"><div class="hero-inner">
+  <div class="runes">ᚱᚢᚾᛖᚺᛟᛚᛞ · ᛚᛖᛞᚷᛖᚱ</div>
+  <h1>Runehold Ledger</h1>
+  <div class="sub">Every server, service, account and key across AgentParley, LoreStage, Revoco and the personal projects. The cluster is read live; keys and accounts list their names, owners and where they're kept, never their values.</div>
+  <div class="stamp">Cluster read <b id="clusterAt">…</b> · accounts and keys scanned <b id="genAt">…</b> · hand-kept list updated <b id="manAt">…</b></div>
+</div></header>
+<nav><div class="nav-inner">
+  <button class="tab on" data-p="realm"><img src="/img/realm.webp" alt=""><span>The Realm</span></button>
+  <button class="tab" data-p="keys"><img src="/img/keys.webp" alt=""><span>Keys</span></button>
+  <button class="tab" data-p="holds"><img src="/img/holds.webp" alt=""><span>Holds</span></button>
+  <button class="tab" data-p="watch"><span>ᛉ Watch</span></button>
+  <div class="search"><input id="q" placeholder="Search everything…" autocomplete="off"></div>
+</div></nav>
+<main>
+  <section class="panel on" id="p-realm">
+    <h2>Halls <span class="count" id="nNodes"></span></h2>
+    <p class="lede">The servers in the cluster. The teal bar is what's in use right now; the gold mark is what apps have reserved, which decides whether new pods fit.</p>
+    <div class="grid nodes" id="nodes"></div>
+    <div class="legend"><i style="background:var(--rune)"></i>in use<i style="background:var(--ember)"></i>reserved</div>
+    <div class="knot"></div>
+    <h2>Clans <span class="count" id="nNs"></span></h2>
+    <p class="lede">Each product and the shared platform, with what runs for it.</p>
+    <div class="grid realms" id="clans"></div>
+    <div class="knot"></div>
+    <h2>Gates <span class="count" id="nIng"></span></h2>
+    <p class="lede">Web addresses served by the cluster. <span class="chip rune">VPN only</span> pages open only on the admin VPN.</p>
+    <div class="tbl"><table id="ingresses"></table></div>
+    <h2>Seals <span class="count" id="nCert"></span></h2>
+    <p class="lede">TLS certificates, renewed automatically about 30 days before they expire.</p>
+    <div class="tbl"><table id="certs"></table></div>
+    <h2>Chests <span class="count" id="nPvc"></span></h2>
+    <p class="lede">Storage volumes.</p>
+    <div class="tbl"><table id="pvcs"></table></div>
+  </section>
+
+  <section class="panel" id="p-keys">
+    <h2>Named keys <span class="count" id="nTok"></span></h2>
+    <p class="lede">Tokens and keys that no API lists, kept by hand. <span class="chip bad">action</span> needs doing, <span class="chip warn">review</span> works but should be tightened, <span class="chip warn">expiring</span> runs out soon.</p>
+    <div class="tbl"><table id="tokens"></table></div>
+    <h2>AWS access keys <span class="count" id="nAwsKeys"></span></h2>
+    <p class="lede">Every IAM user with its keys in each AWS account. Key ids are shortened.</p>
+    <div class="tbl"><table id="awskeys"></table></div>
+    <h2>GitHub secrets <span class="count" id="nGh"></span></h2>
+    <p class="lede">Secret names per repository; GitHub never shows the values. Production keys live here and the deploy writes them into the cluster.</p>
+    <div id="ghsecrets"></div>
+    <h2>Cluster secrets <span class="count" id="nK8s"></span></h2>
+    <p class="lede">Kubernetes Secrets by namespace, with the names of the keys inside them (Helm releases and service-account tokens left out).</p>
+    <div id="k8ssecrets"></div>
+    <h2>Proton Pass · Personal-keys <span class="count" id="nPass"></span></h2>
+    <p class="lede">Item titles in the vault that Claude sessions may read.</p>
+    <div class="keys" id="pass"></div>
+  </section>
+
+  <section class="panel" id="p-holds">
+    <h2>Accounts <span class="count" id="nProv"></span></h2>
+    <p class="lede">Every outside service Runehold uses, who owns it and where its admin login is kept.</p>
+    <div class="tbl"><table id="providers"></table></div>
+    <h2>AWS accounts</h2>
+    <p class="lede">The AWS organization. Member accounts have no root password; root tasks run as a short session from the management account.</p>
+    <div class="tbl"><table id="awsacct"></table></div>
+    <h2>GitHub organizations</h2>
+    <div class="tbl"><table id="ghorgs"></table></div>
+  </section>
+
+  <section class="panel" id="p-watch">
+    <h2>Watch list</h2>
+    <p class="lede">Dated jobs and loose ends.</p>
+    <div class="tbl"><table id="watch"></table></div>
+    <h2>Warnings from the cluster</h2>
+    <p class="lede">Found live: unready workloads, crash-looping pods, certificates near expiry, crowded servers.</p>
+    <div class="tbl"><table id="warnings"></table></div>
+  </section>
+</main>
+<footer><div class="runes">ᚠᚢᚦᚨᚱᚲ ᚷᚹᚺᚾᛁᛃ ᛇᛈᛉᛊᛏᛒ ᛖᛗᛚᛜᛞᛟ</div>
+Runehold Technologies · internal.runehold.ai · VPN only · <span id="refreshNote">refreshes every 30 s</span></footer>
+
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const gib=b=>b>=2**30?(b/2**30).toFixed(1)+" GiB":(b/2**20).toFixed(0)+" MiB";
+const pct=(a,b)=>b?Math.round(100*a/b):0;
+const days=ts=>ts?Math.round((new Date(ts)-Date.now())/864e5):null;
+const ago=ts=>{if(!ts)return"never";const s=(Date.now()-new Date(ts))/1e3;return s<3600?Math.round(s/60)+" min ago":s<86400?Math.round(s/3600)+" h ago":Math.round(s/86400)+" d ago"};
+const chip=(t,c="")=>`<span class="chip ${c}">${esc(t)}</span>`;
+const set=(id,html)=>{$(id).innerHTML=html};
+const cnt=(id,n)=>{$(id).textContent=n};
+const row=cells=>`<tr>${cells.map(c=>`<td>${c}</td>`).join("")}</tr>`;
+const table=(head,rows,empty="Nothing here")=>`<thead><tr>${head.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.join("")||`<tr><td colspan="${head.length}" class="empty">${empty}</td></tr>`}</tbody>`;
+const OWNER_ORDER=["AgentParley","LoreStage","Revoco","Runehold platform","CI runners","System"];
+
+document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{
+  document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x===t));
+  document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("on",p.id==="p-"+t.dataset.p));
+  location.hash=t.dataset.p; filter();
+});
+if(location.hash){const t=document.querySelector(`.tab[data-p="${location.hash.slice(1)}"]`);t&&t.click()}
+
+function bar(label,use,req,cap,fmt){
+  const u=pct(use,cap),r=pct(req,cap),cls=r>=90||u>=90?"crit":r>=75||u>=75?"hot":"";
+  return `<div class="bar ${cls}"><div class="lbl"><span>${label}</span><span>${fmt(use)} used · ${fmt(req)} reserved · ${fmt(cap)}</span></div>
+  <div class="track"><div class="use" style="width:${Math.min(u,100)}%"></div><div class="req" style="left:${Math.min(r,100)}%"></div></div></div>`;
+}
+const cores=v=>v<1?Math.round(v*1000)+"m":v.toFixed(1);
+
+let C=null,I=null,warnings=[];
+function renderCluster(c){
+  C=c; warnings=[];
+  $("#clusterAt").textContent=c.at;
+  cnt("#nNodes",c.nodes.length);
+  set("#nodes",c.nodes.map(n=>{
+    if(!n.ready)warnings.push(["Server",n.name,"not ready"]);
+    if(n.memReq/n.memCap>=.75)warnings.push(["Server",n.name,`${pct(n.memReq,n.memCap)}% of memory reserved`]);
+    return `<div class="card searchable"><h3>${esc(n.name)} ${n.ready?chip("ready","ok"):chip("not ready","bad")}</h3>
+    <div class="meta">${esc(n.role)} · ${esc(n.type||"?")}${n.pool?" · pool "+esc(n.pool):""}${n.zone?" · "+esc(n.zone):""} · ${esc(n.ip)} · ${esc(n.kubelet)}</div>
+    ${bar("CPU",n.cpuUse,n.cpuReq,n.cpuCap,cores)}${bar("Memory",n.memUse,n.memReq,n.memCap,gib)}
+    <div class="legend" style="margin-top:8px">${n.pods} / ${n.podCap} pods${n.taints.length?" · taints: "+n.taints.map(esc).join(", "):""}</div></div>`}).join(""));
+
+  const wlByNs={};c.workloads.forEach(w=>(wlByNs[w.namespace]=wlByNs[w.namespace]||[]).push(w));
+  const groups={};c.namespaces.forEach(n=>(groups[n.owner]=groups[n.owner]||[]).push(n));
+  cnt("#nNs",c.namespaces.length+" namespaces");
+  set("#clans",OWNER_ORDER.filter(o=>groups[o]).map(o=>{
+    const nss=groups[o],pods=nss.flatMap(n=>n.pods),run=pods.filter(p=>p.phase==="Running").length;
+    const cpuU=nss.reduce((a,n)=>a+n.cpu,0),memU=nss.reduce((a,n)=>a+n.mem,0);
+    const bad=pods.filter(p=>p.waiting.length||(p.phase!=="Running"&&p.phase!=="Succeeded"));
+    bad.forEach(p=>warnings.push(["Pod",p.name,(p.waiting.join(", ")||p.phase)+` (${p.restarts} restarts)`]));
+    const wls=nss.flatMap(n=>(wlByNs[n.name]||[]).map(w=>({...w})));
+    return `<div class="card searchable"><h3>${esc(o)} ${bad.length?chip(bad.length+" unwell","bad"):chip("all well","ok")}</h3>
+    <div class="meta">${nss.map(n=>esc(n.name)).join(" · ")}</div>
+    <div class="stats"><div class="stat"><b>${run}</b>pods running</div><div class="stat"><b>${cores(cpuU)}</b>CPU cores</div><div class="stat"><b>${gib(memU)}</b>memory</div><div class="stat"><b>${wls.length}</b>workloads</div></div>
+    <details><summary>Workloads</summary><div class="body">${wls.sort((a,b)=>a.namespace.localeCompare(b.namespace)||a.name.localeCompare(b.name)).map(w=>{
+      let st;
+      if(w.kind==="CronJob"){st=w.suspended?chip("paused","warn"):chip(w.schedule,"rune");}
+      else{st=w.ready>=w.want?chip(`${w.ready}/${w.want}`,"ok"):chip(`${w.ready}/${w.want}`,w.want?"bad":"");
+        if(w.ready<w.want)warnings.push([w.kind,w.namespace+"/"+w.name,`${w.ready} of ${w.want} ready`]);}
+      const img=(w.images||[]).map(i=>i.split("/").pop()).join(", ");
+      return `<div class="wl searchable"><div><span class="faint">${esc(w.kind)}</span> ${esc(w.namespace)}/<b>${esc(w.name)}</b>${w.kind==="CronJob"?` <span class="faint">· last ${esc(ago(w.lastRun))}</span>`:""}<div class="img" title="${esc((w.images||[]).join("\n"))}">${esc(img)}</div></div><div>${st}</div></div>`}).join("")||'<div class="empty">none</div>'}</div></details></div>`}).join(""));
+
+  cnt("#nIng",c.ingresses.length);
+  set("#ingresses",table(["Address","Access","Namespace","Certificate issuer"],c.ingresses.sort((a,b)=>a.host.localeCompare(b.host)).map(i=>`<tr class="searchable">${[`<a href="https://${esc(i.host)}" target="_blank" rel="noopener">${esc(i.host)}</a>`,i.private?chip("VPN only","rune"):chip("public"),esc(i.namespace)+"/"+esc(i.name),esc(i.issuer)].map(x=>`<td>${x}</td>`).join("")}</tr>`)));
+
+  cnt("#nCert",c.certificates.length);
+  set("#certs",table(["Hosts","Status","Expires","Renews","Issuer"],c.certificates.sort((a,b)=>(a.notAfter||"").localeCompare(b.notAfter||"")).map(x=>{
+    const d=days(x.notAfter);if(!x.ready||d!==null&&d<14)warnings.push(["Certificate",x.hosts.join(", "),x.ready?`expires in ${d} days`:"not ready"]);
+    return `<tr class="searchable">${[esc(x.hosts.join(", ")),x.ready?chip("valid","ok"):chip("not ready","bad"),d===null?"-":(d<14?`<span class="err">${d} days</span>`:d+" days"),x.renewal?esc(x.renewal.slice(0,10)):"-",esc(x.issuer)].map(v=>`<td>${v}</td>`).join("")}</tr>`})));
+
+  cnt("#nPvc",c.volumes.length);
+  set("#pvcs",table(["Volume","Size","Class","Status"],c.volumes.sort((a,b)=>a.namespace.localeCompare(b.namespace)).map(v=>`<tr class="searchable">${[esc(v.namespace)+"/<b>"+esc(v.name)+"</b>",esc(v.size),esc(v.class),v.phase==="Bound"?chip("bound","ok"):chip(v.phase,"warn")].map(x=>`<td>${x}</td>`).join("")}</tr>`)));
+  renderWarnings(); filter();
+}
+
+const STATUS={ok:"ok",action:"bad",review:"warn",expiring:"warn"};
+function renderInventory(inv){
+  I=inv;const m=inv.manual||{},g=inv.generated||{};
+  $("#manAt").textContent=m.updated||"-";$("#genAt").textContent=g.generatedAt||"never";
+  const toks=m.tokens||[];cnt("#nTok",toks.length);
+  const order={action:0,expiring:1,review:2,ok:3};
+  set("#tokens",table(["Key","Provider · account","Scope","Kept in","Used by","Status"],toks.slice().sort((a,b)=>(order[a.status]??9)-(order[b.status]??9)).map(t=>`<tr class="searchable">${[
+    `<b>${esc(t.name)}</b>${t.rotated?`<div class="faint">rotated ${esc(t.rotated)}</div>`:""}`,
+    `${esc(t.provider)}<div class="faint">${esc(t.account)}</div>`,esc(t.scope),`<span class="mono">${esc(t.home)}</span>`,esc(t.usedBy),
+    chip(t.status,STATUS[t.status]||"")+(t.expires&&t.expires!=="never"&&t.expires!=="-"?`<div class="faint">expires ${esc(t.expires)}</div>`:"")+(t.note?`<div class="note">${esc(t.note)}</div>`:"")].map(x=>`<td>${x}</td>`).join("")}</tr>`)));
+
+  const awsRows=[];(g.aws||[]).forEach(a=>a.users.forEach(u=>{
+    const ks=u.keys.length?u.keys:[null];
+    ks.forEach(k=>{const old=k&&k.status==="Active"&&(!k.lastUsed||days(k.lastUsed)<-90);
+      awsRows.push(`<tr class="searchable">${[
+      `${esc(a.profile.replace("runehold-",""))}<div class="faint mono">${esc(a.account)}</div>`,`<b>${esc(u.name)}</b>${u.console?" "+chip("console login","warn"):""}`,
+      esc(u.policies.join(", ")||"-"),k?`<span class="mono">${esc(k.id)}</span>`:'<span class="faint">no keys</span>',
+      k?(k.status==="Active"?chip("active","ok"):chip("inactive","warn")):"",k?esc(k.created):"",
+      k?(k.lastUsed?`${esc(k.lastUsed)} <span class="faint">${esc(k.service)}</span>`:'<span class="faint">never</span>')+(old?" "+chip("unused 90 d","warn"):""):""].map(x=>`<td>${x}</td>`).join("")}</tr>`)})}));
+  cnt("#nAwsKeys",awsRows.length);
+  set("#awskeys",table(["Account","User","Policies","Key","Status","Created","Last used"],awsRows));
+
+  const gh=g.github||[];let nGh=0;
+  set("#ghsecrets",gh.map(o=>{
+    const reps=o.repos.filter(r=>r.secrets.length);nGh+=o.orgSecrets.length+o.repos.reduce((a,r)=>a+r.secrets.length,0);
+    return `<details class="searchable"><summary>${esc(o.org)} <span class="faint" style="font-family:var(--sans);letter-spacing:0">${o.repos.length} repos · ${o.repos.reduce((a,r)=>a+r.secrets.length,0)+o.orgSecrets.length} secrets</span></summary><div class="body">
+    ${o.orgSecrets.length?`<div class="wl"><div><b>organization</b></div><div class="keys">${o.orgSecrets.map(s=>`<span class="k" title="updated ${esc(s.updated)}">${esc(s.name)}</span>`).join("")}</div></div>`:""}
+    ${o.repos.map(r=>`<div class="wl searchable"><div><b>${esc(r.name)}</b> ${r.private?"":chip("public","warn")}</div><div class="keys" style="justify-content:flex-end">${r.secrets.map(s=>`<span class="k" title="updated ${esc(s.updated)}">${esc(s.name)}</span>`).join("")||'<span class="faint">no secrets</span>'}</div></div>`).join("")}</div></details>`}).join(""));
+  cnt("#nGh",nGh);
+
+  const ks=g.k8sSecrets||[],byNs={};ks.forEach(s=>(byNs[s.namespace]=byNs[s.namespace]||[]).push(s));cnt("#nK8s",ks.length);
+  set("#k8ssecrets",Object.keys(byNs).sort().map(ns=>`<details class="searchable"><summary>${esc(ns)} <span class="faint" style="font-family:var(--sans);letter-spacing:0">${byNs[ns].length}</span></summary><div class="body">${byNs[ns].map(s=>`<div class="wl searchable"><div><b>${esc(s.name)}</b> <span class="faint">${esc(s.type.replace("kubernetes.io/",""))}${s.managedBy?" · made by "+esc(s.managedBy):""} · ${esc(s.created)}</span></div><div class="keys" style="justify-content:flex-end">${s.keys.map(k=>`<span class="k">${esc(k)}</span>`).join("")}</div></div>`).join("")}</div></details>`).join(""));
+
+  const p=g.passPersonalKeys||[];cnt("#nPass",p.length);set("#pass",p.map(x=>`<span class="k searchable">${esc(x)}</span>`).join(""));
+
+  const prov=m.providers||[];cnt("#nProv",prov.length);
+  set("#providers",table(["Service","Account","Login","Owner","Holds","Admin key"],prov.map(x=>`<tr class="searchable">${[`<b>${esc(x.provider)}</b>`,esc(x.account),esc(x.login),esc(x.owner),esc(x.holds),`<span class="mono">${esc(x.admin)}</span>`].map(v=>`<td>${v}</td>`).join("")}</tr>`)));
+
+  const awsBy={};(g.aws||[]).forEach(a=>awsBy[a.account]=a);
+  set("#awsacct",table(["Account","Id","Status","Root login","IAM users","Buckets"],(g.awsOrg||[]).map(o=>{const a=awsBy[o.id];
+    return `<tr class="searchable">${[`<b>${esc(o.name)}</b>`,`<span class="mono">${esc(o.id)}</span>`,o.status==="ACTIVE"?chip("active","ok"):chip(String(o.status||"").toLowerCase(),"warn"),
+    a?(a.rootPassword?(a.rootMfa?chip("password + MFA","ok"):chip("password, no MFA","bad")):chip("none (central)","rune")):"-",
+    a?a.users.length:"-",a?`<span class="faint">${a.buckets.map(esc).join(", ")||"-"}</span>`:"-"].map(v=>`<td>${v}</td>`).join("")}</tr>`})));
+
+  set("#ghorgs",table(["Organization","Repositories","Admins","Apps installed"],gh.map(o=>`<tr class="searchable">${[`<b>${esc(o.org)}</b>`,o.repos.map(r=>esc(r.name)).join(", "),o.admins.map(a=>a==="KRSogaard"?esc(a):`<span class="note">${esc(a)}</span>`).join(", "),o.apps.map(esc).join(", ")].map(v=>`<td>${v}</td>`).join("")}</tr>`)));
+
+  set("#watch",table(["What","When","Action"],(m.watch||[]).map(w=>`<tr class="searchable">${[`<b>${esc(w.what)}</b>`,esc(w.when),esc(w.action)].map(v=>`<td>${v}</td>`).join("")}</tr>`)));
+  filter();
+}
+function renderWarnings(){
+  set("#warnings",table(["Kind","Name","Problem"],warnings.map(w=>`<tr class="searchable">${w.map((v,i)=>`<td>${i==1?"<b>"+esc(v)+"</b>":esc(v)}</td>`).join("")}</tr>`),"No warnings. The realm is at peace."));
+  const t=document.querySelector('.tab[data-p="watch"] span');t.textContent=warnings.length?`ᛉ Watch (${warnings.length})`:"ᛉ Watch";
+}
+function filter(){
+  const q=$("#q").value.trim().toLowerCase();
+  document.querySelectorAll(".panel.on .searchable").forEach(e=>{
+    const hit=!q||e.textContent.toLowerCase().includes(q);e.classList.toggle("hidden",!hit);
+    if(q&&hit&&e.tagName==="DETAILS")e.open=true;
+  });
+  if(q)document.querySelectorAll(".panel.on details.searchable").forEach(d=>{if(d.querySelector(".searchable:not(.hidden)"))d.classList.remove("hidden")});
+}
+$("#q").addEventListener("input",filter);
+
+async function loadCluster(){try{const r=await fetch("/api/cluster");renderCluster(await r.json())}catch(e){$("#clusterAt").innerHTML='<span class="err">unreachable</span>'}}
+async function loadInv(){try{const r=await fetch("/api/inventory");renderInventory(await r.json())}catch(e){$("#genAt").innerHTML='<span class="err">unreachable</span>'}}
+loadInv();loadCluster();setInterval(loadCluster,30000);
+</script>
+</body>
+</html>

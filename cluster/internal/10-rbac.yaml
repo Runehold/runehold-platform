@@ -1,0 +1,39 @@
+# Read-only view for the ledger. Deliberately no Secrets: the secret list on the page comes from
+# refresh-inventory.sh (names and key names only), so this pod can never read a secret value.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ledger
+  namespace: internal
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: runehold-ledger
+rules:
+  - apiGroups: [""]
+    resources: [nodes, namespaces, pods, persistentvolumeclaims]
+    verbs: [get, list]
+  - apiGroups: [apps]
+    resources: [deployments, statefulsets, daemonsets]
+    verbs: [get, list]
+  - apiGroups: [batch]
+    resources: [cronjobs]
+    verbs: [get, list]
+  - apiGroups: [networking.k8s.io]
+    resources: [ingresses]
+    verbs: [get, list]
+  - apiGroups: [cert-manager.io]
+    resources: [certificates]
+    verbs: [get, list]
+  - apiGroups: [metrics.k8s.io]
+    resources: [nodes, pods]
+    verbs: [get, list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: runehold-ledger
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: runehold-ledger}
+subjects:
+  - {kind: ServiceAccount, name: ledger, namespace: internal}
