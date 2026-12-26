@@ -54,3 +54,15 @@ spec:
   encoding: UTF8
   localeCollate: en_US.utf8
   localeCType: en_US.utf8
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: kairo
+  namespace: data
+spec:
+  cluster:
+    name: runehold-db
+  name: kairo
+  owner: kairo
+  ensure: present
